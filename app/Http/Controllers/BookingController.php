@@ -111,8 +111,19 @@ class BookingController extends Controller
         });
 
         return redirect()
-            ->route('booking.history')
-            ->with('success', 'Booking berhasil disimpan! Nomor booking: #'.$booking->id);
+            ->route('booking.success', $booking);
+    }
+
+    public function success(Booking $booking): View
+    {
+        abort_unless(
+            auth()->user()->role === 'admin' || $booking->customer_email === auth()->user()->email,
+            403
+        );
+
+        $booking->load(['studio', 'equipment']);
+
+        return view('booking-success', compact('booking'));
     }
 
     public function myBookings(): View

@@ -16,6 +16,7 @@ Route::post('/login', [LoginController::class, 'store'])->name('login.store');
 Route::middleware('auth')->group(function () {
     Route::get('/booking', [BookingController::class, 'index'])->name('booking.index');
     Route::post('/booking', [BookingController::class, 'store'])->name('booking.store');
+    Route::get('/booking/{booking}/success', [BookingController::class, 'success'])->name('booking.success');
     Route::get('/my-bookings', [BookingController::class, 'myBookings'])->name('booking.history');
     Route::patch('/admin/bookings/{booking}/status', [BookingController::class, 'updateStatus'])
         ->name('admin.bookings.status');
