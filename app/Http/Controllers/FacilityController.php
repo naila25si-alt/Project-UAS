@@ -8,6 +8,14 @@ use Illuminate\View\View;
 
 class FacilityController extends Controller
 {
+    public function home(): View
+    {
+        $studios = Studio::where('is_active', true)->orderBy('id')->take(3)->get();
+        $equipmentCount = Equipment::where('is_active', true)->count();
+
+        return view('home', compact('studios', 'equipmentCount'));
+    }
+
     // Halaman Studios
     public function studios(): View
     {

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\StoreBookingAttachments;
 use App\Models\Booking;
 use App\Models\Equipment;
 use App\Models\Studio;
@@ -22,7 +23,7 @@ class BookingController extends Controller
         return view('booking', compact('studios', 'equipment'));
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, StoreBookingAttachments $storeAttachments): RedirectResponse
     {
         $validated = $request->validate([
             'customer_name' => ['required', 'string', 'max:120'],
@@ -36,6 +37,8 @@ class BookingController extends Controller
             'participants' => ['required', 'integer', 'min:1', 'max:100'],
             'equipment' => ['nullable', 'array'],
             'equipment.*' => ['integer', 'distinct', 'exists:equipment,id'],
+            'attachments' => ['nullable', 'array', 'max:5'],
+            'attachments.*' => ['file', 'mimes:pdf,doc,docx,jpg,jpeg,png', 'max:10240'],
         ]);
 
         $start = Carbon::parse($validated['start_date'].' '.$validated['start_time']);
@@ -88,7 +91,7 @@ class BookingController extends Controller
         }
 
         $hours = max(1, (int) ceil($start->diffInSeconds($end) / 3600));
-        $booking = DB::transaction(function () use ($validated, $studio, $hours, $equipmentIds): Booking {
+        $booking = DB::transaction(function () use ($validated, $studio, $hours, $equipmentIds, $storeAttachments): Booking {
             $booking = Booking::create([
                 'studio_id' => $studio->id,
                 'customer_name' => $validated['customer_name'],
@@ -107,6 +110,8 @@ class BookingController extends Controller
                 collect($equipmentIds)->mapWithKeys(fn ($id): array => [$id => ['quantity' => 1]])->all()
             );
 
+            $storeAttachments->store($booking, $validated['attachments'] ?? []);
+
             return $booking;
         });
 
@@ -121,14 +126,14 @@ class BookingController extends Controller
             403
         );
 
-        $booking->load(['studio', 'equipment']);
+        $booking->load(['studio', 'equipment', 'attachments']);
 
         return view('booking-success', compact('booking'));
     }
 
     public function myBookings(): View
     {
-        $bookingsQuery = Booking::with(['studio', 'equipment'])->latest();
+        $bookingsQuery = Booking::with(['studio', 'equipment', 'attachments'])->latest();
 
         if (auth()->user()->role !== 'admin') {
             $bookingsQuery->where('customer_email', auth()->user()->email);
@@ -160,6 +165,11 @@ class BookingController extends Controller
             $confirmedBookings = Booking::where('status', 'confirmed')->count();
             $totalStudios = Studio::where('is_active', true)->count();
             $totalEquipment = Equipment::where('is_active', true)->count();
+            $pendingReviewBookings = Booking::with('studio')
+                ->where('status', 'pending')
+                ->oldest()
+                ->take(5)
+                ->get();
             $recentBookings = Booking::with('studio')->latest()->take(8)->get();
 
             return view('dashboard.admin', compact(
@@ -168,6 +178,7 @@ class BookingController extends Controller
                 'confirmedBookings',
                 'totalStudios',
                 'totalEquipment',
+                'pendingReviewBookings',
                 'recentBookings'
             ));
         }
@@ -178,6 +189,11 @@ class BookingController extends Controller
         $pendingBookings = (clone $studentBookings)->where('status', 'pending')->count();
         $confirmedBookings = (clone $studentBookings)->where('status', 'confirmed')->count();
         $recentBookings = (clone $studentBookings)->latest()->take(5)->get();
+        $decisionBookings = (clone $studentBookings)
+            ->whereIn('status', ['confirmed', 'cancelled'])
+            ->latest('updated_at')
+            ->take(5)
+            ->get();
         $upcomingBooking = (clone $studentBookings)
             ->whereIn('status', ['pending', 'confirmed'])
             ->where(function ($query) {
@@ -196,6 +212,7 @@ class BookingController extends Controller
             'pendingBookings',
             'confirmedBookings',
             'recentBookings',
+            'decisionBookings',
             'upcomingBooking'
         ));
     }

@@ -21,21 +21,22 @@ class LoginController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $request->validate([
+        $validated = $request->validate([
             'login' => ['required', 'string'],
             'password' => ['required', 'string'],
             'role' => ['required', 'in:admin,mahasiswa'],
         ]);
 
         // Admin masuk dengan email, mahasiswa bisa memakai NIM atau email.
-        $field = $request->role === 'admin'
+        $field = $validated['role'] === 'admin'
             ? 'email'
-            : (filter_var($request->login, FILTER_VALIDATE_EMAIL) ? 'email' : 'nim');
+            : (filter_var($validated['login'], FILTER_VALIDATE_EMAIL) ? 'email' : 'nim');
+        $login = $field === 'email' ? strtolower(trim($validated['login'])) : $validated['login'];
 
         if (Auth::attempt([
-            $field => $request->login,
-            'password' => $request->password,
-            'role' => $request->role,
+            $field => $login,
+            'password' => $validated['password'],
+            'role' => $validated['role'],
         ], $request->boolean('remember'))) {
             $request->session()->regenerate();
 

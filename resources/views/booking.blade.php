@@ -14,16 +14,15 @@
             <div class="alert error" role="alert"><strong>Booking belum dapat disimpan.</strong><ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
         @endif
 
-        <form action="{{ route('booking.store') }}" method="POST" id="bookingForm">
+        <form action="{{ route('booking.store') }}" method="POST" id="bookingForm" enctype="multipart/form-data">
             @csrf
             <section class="panel booking-panel">
                 <div class="section-title"><span class="section-number">01</span><div><h2>Pilih studio</h2><p>Pilih ruangan sesuai suasana dan jumlah peserta.</p></div></div>
                 <div class="studio-grid booking-studio-grid">
-                    @php($studioImages = ['images/studio-aurora.svg', 'images/studio-cozy.svg', 'images/studio-creator.svg'])
                     @forelse ($studios as $studio)
                         <label class="studio-card" data-search-item>
                             <input type="radio" name="studio_id" value="{{ $studio->id }}" data-capacity="{{ $studio->capacity }}" data-price="{{ $studio->price_per_hour }}" {{ (string) old('studio_id') === (string) $studio->id || (!$errors->any() && $loop->first) ? 'checked' : '' }} required>
-                            <div class="studio-image"><img src="{{ asset($studioImages[$loop->index] ?? 'images/studio-creator.svg') }}" alt="Ilustrasi {{ $studio->name }}" loading="lazy"><span class="image-badge">STUDIO {{ str_pad((string) $loop->iteration, 2, '0', STR_PAD_LEFT) }}</span></div>
+                            <div class="studio-image"><img src="{{ $studio->image_url }}" alt="Foto {{ $studio->name }}" loading="lazy"><span class="image-badge">STUDIO {{ str_pad((string) $loop->iteration, 2, '0', STR_PAD_LEFT) }}</span></div>
                             <div class="studio-info"><strong>{{ $studio->name }}</strong><small>{{ $studio->subtitle }}</small><p>{{ $studio->description }}</p><div class="studio-meta"><span>Hingga {{ $studio->capacity }} orang</span><b>Rp {{ number_format($studio->price_per_hour, 0, ',', '.') }}<small>/jam</small></b></div></div>
                         </label>
                     @empty
@@ -70,6 +69,11 @@
                         <div class="empty-state"><strong>Belum ada peralatan aktif.</strong><span>Kamu tetap dapat memesan studio tanpa peralatan tambahan.</span></div>
                     @endforelse
                 </div>
+            </section>
+
+            <section class="panel booking-panel">
+                <div class="section-title"><span class="section-number">05</span><div><h2>Lampiran referensi <span class="optional">(opsional)</span></h2><p>Unggah sampai 5 file PDF, Word, JPG, atau PNG, maksimal 10 MB per file. Lampiran hanya dapat diakses pemesan dan admin.</p></div></div>
+                <label class="full-label">Pilih file referensi<input type="file" name="attachments[]" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" multiple><small class="upload-hint">Contoh: brief produksi, rundown, atau gambar referensi.</small></label>
             </section>
 
             <section class="booking-summary" aria-live="polite"><div><span>ESTIMASI BIAYA STUDIO</span><strong id="priceEstimate">Pilih studio</strong></div><small>Biaya akhir mengikuti lama sesi yang dipesan.</small></section>

@@ -4,7 +4,7 @@
 
 @section('content')
     <section class="history-page">
-        <div class="page-heading"><div><span class="eyebrow">AKTIVITAS RESERVASI</span><h1>Riwayat booking</h1><p class="subheading">Semua pemesanan studio yang telah tersimpan.</p></div><a class="btn btn-primary" href="{{ route('booking.index') }}">+ Booking baru</a></div>
+        <div class="page-heading"><div><span class="eyebrow">AKTIVITAS RESERVASI</span><h1>Riwayat booking</h1><p class="subheading">Semua pemesanan studio yang telah tersimpan.</p></div>@if (auth()->user()->role !== 'admin')<a class="btn btn-primary" href="{{ route('booking.index') }}">+ Booking baru</a>@endif</div>
         @if (session('success'))<div class="alert success" role="status">{{ session('success') }}</div>@endif
         <div class="history-summary"><span class="history-summary-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M4 7H1m3 0V4m0 3a9 9 0 1 1-1 7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><strong>{{ $bookings->total() }} booking</strong><small>Gunakan pencarian di atas untuk menemukan pemesan atau studio.</small></div></div>
         <section class="panel history-panel">
@@ -15,11 +15,14 @@
                     @forelse ($bookings as $booking)
                         <tr data-search-item>
                             <td><strong class="booking-number">#BK-{{ str_pad((string) $booking->id, 5, '0', STR_PAD_LEFT) }}</strong><small class="muted-cell">Dibuat {{ $booking->created_at->format('d M Y') }}</small></td>
-                            <td><strong>{{ $booking->studio?->name ?? 'Studio dihapus' }}</strong><small class="muted-cell">{{ $booking->equipment->pluck('name')->join(', ') ?: 'Tanpa peralatan tambahan' }}</small></td>
+                            <td><strong>{{ $booking->studio?->name ?? 'Studio dihapus' }}</strong><small class="muted-cell">{{ $booking->equipment->pluck('name')->join(', ') ?: 'Tanpa peralatan tambahan' }}</small>@if ($booking->attachments->isNotEmpty())<small class="muted-cell">{{ $booking->attachments->count() }} lampiran: @foreach ($booking->attachments as $attachment)<a href="{{ route('booking-attachments.download', $attachment) }}">{{ $attachment->original_name }}</a>@if (! $loop->last), @endif @endforeach</small>@endif</td>
                             <td>{{ $booking->customer_name }}<small class="muted-cell">{{ $booking->customer_email ?: 'Email tidak disertakan' }}</small></td>
                             <td>{{ $booking->start_date->format('d M Y') }}<small class="muted-cell">{{ substr($booking->start_time, 0, 5) }}–{{ substr($booking->end_time, 0, 5) }}{{ $booking->end_date->isSameDay($booking->start_date) ? '' : ' · '.$booking->end_date->format('d M') }}</small></td>
                             <td>{{ $booking->participants }} orang</td>
-                            <td><span class="dashboard-status status-{{ strtolower($booking->status) }}">{{ match ($booking->status) { 'pending' => 'Menunggu', 'confirmed' => 'Disetujui', 'cancelled', 'canceled' => 'Dibatalkan', default => ucfirst($booking->status) } }}</span></td>
+                            <td>
+                                <x-status-badge :status="$booking->status" />
+                                <small class="booking-status-explanation">{{ match ($booking->status) { 'pending' => 'Jadwal belum final.', 'confirmed' => 'Reservasi diterima, studio siap digunakan sesuai jadwal.', 'cancelled', 'canceled' => 'Jadwal tidak dapat digunakan.', default => '' } }}</small>
+                            </td>
                             <td><strong>Rp {{ number_format($booking->total_price, 0, ',', '.') }}</strong></td>
                             @if (auth()->user()->role === 'admin')
                                 <td>

@@ -4,7 +4,9 @@ namespace Database\Seeders;
 
 use App\Models\Equipment;
 use App\Models\Studio;
+use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
@@ -15,7 +17,7 @@ class DatabaseSeeder extends Seeder
             'description' => 'Studio profesional untuk produksi podcast.',
             'capacity' => 4,
             'features' => 'Acoustic foam, Pro mic, multi-camera',
-            'image' => 'images/studio-aurora.svg',
+            'image' => 'images/studio-aurora.jpg',
             'color' => '#dbeafe',
             'price_per_hour' => 150000,
         ]);
@@ -25,7 +27,7 @@ class DatabaseSeeder extends Seeder
             'description' => 'Studio nyaman untuk podcast santai.',
             'capacity' => 6,
             'features' => 'Natural light, cozy seating',
-            'image' => 'images/studio-cozy.svg',
+            'image' => 'images/studio-cozy.jpg',
             'color' => '#dcfce7',
             'price_per_hour' => 125000,
         ]);
@@ -35,7 +37,7 @@ class DatabaseSeeder extends Seeder
             'description' => 'Ruang kreatif untuk produksi konten.',
             'capacity' => 8,
             'features' => 'Green screen, lighting, video setup',
-            'image' => 'images/studio-creator.svg',
+            'image' => 'images/studio-creator.jpg',
             'color' => '#fef3c7',
             'price_per_hour' => 175000,
         ]);
@@ -52,6 +54,20 @@ class DatabaseSeeder extends Seeder
                 'description' => $item[1],
                 'stock' => $item[2],
             ]);
+        }
+
+        $adminEmail = env('ADMIN_EMAIL');
+        $adminPassword = env('ADMIN_PASSWORD');
+
+        if (is_string($adminEmail) && $adminEmail !== '' && is_string($adminPassword) && $adminPassword !== '') {
+            User::updateOrCreate(
+                ['email' => strtolower(trim($adminEmail))],
+                [
+                    'name' => env('ADMIN_NAME', 'Administrator LabInvent'),
+                    'role' => 'admin',
+                    'password' => Hash::make($adminPassword),
+                ]
+            );
         }
     }
 }

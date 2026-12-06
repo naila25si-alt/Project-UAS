@@ -87,6 +87,7 @@
                     <button class="submit-button" type="submit">Masuk <span aria-hidden="true">→</span></button>
                 </form>
 
+                <p class="help-text">Belum punya akun? <a href="{{ route('register') }}">Buat akun mahasiswa</a></p>
                 <p class="help-text">Butuh bantuan masuk? <a href="{{ route('help.index') }}">Hubungi pengelola</a></p>
                 <div class="security-note"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 2.5 16 5v4.3c0 3.8-2.5 6.7-6 8.2-3.5-1.5-6-4.4-6-8.2V5l6-2.5Z" stroke="currentColor" stroke-width="1.4"/><path d="m7.5 10 1.7 1.7 3.5-3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Login aman untuk sivitas akademika</div>
             </div>
